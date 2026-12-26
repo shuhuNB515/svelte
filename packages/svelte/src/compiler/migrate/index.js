@@ -921,10 +921,37 @@ const instance_script = {
 				start = /** @type {number} */ (parent.start);
 				end = /** @type {number} */ (parent.end);
 			}
-			// remove the declaration's whole line, or what there is of it inside the script
+			const original = state.str.original;
 			const script = /** @type {{ start: number; end: number }} */ (state.analysis.instance.ast);
-			while (start > script.start && state.str.original[start] !== '\n') start--;
-			while (end < script.end && state.str.original[end] !== '\n') end++;
+
+			// Only remove the whole line if nothing but comments sits around it — otherwise
+			// statements sharing the line (e.g. `export let a; let b = 1;`) would be deleted too
+			let line_start = start;
+			while (line_start > script.start && original[line_start - 1] !== '\n') line_start--;
+			let line_end = end;
+			while (line_end < script.end && original[line_end] !== '\n') line_end++;
+
+			/**
+			 * @param {number} from
+			 * @param {number} to
+			 */
+			const without_comments = (from, to) => {
+				let text = original.slice(from, to);
+				for (const comment of state.analysis.comments) {
+					if (comment.end <= from || comment.start >= to) continue;
+					const s = Math.max(comment.start, from) - from;
+					const e = Math.min(comment.end, to) - from;
+					text = text.slice(0, s) + ' '.repeat(e - s) + text.slice(e);
+				}
+				return text.trim();
+			};
+
+			if (without_comments(line_start, start) === '' && without_comments(end, line_end) === '') {
+				// remove the declaration's whole line, or what there is of it inside the script
+				while (start > script.start && original[start] !== '\n') start--;
+				while (end < script.end && original[end] !== '\n') end++;
+			}
+
 			state.str.update(start, end, '');
 		}
 	},
