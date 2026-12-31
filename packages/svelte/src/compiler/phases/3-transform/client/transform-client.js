@@ -28,6 +28,7 @@ import { EachBlock } from './visitors/EachBlock.js';
 import { ExportNamedDeclaration } from './visitors/ExportNamedDeclaration.js';
 import { ExpressionStatement } from './visitors/ExpressionStatement.js';
 import { ExpressionTag } from './visitors/ExpressionTag.js';
+import { ForInStatement } from './visitors/ForInStatement.js';
 import { ForOfStatement } from './visitors/ForOfStatement.js';
 import { Fragment } from './visitors/Fragment.js';
 import { FunctionDeclaration } from './visitors/FunctionDeclaration.js';
@@ -95,6 +96,7 @@ const visitors = {
 	ExportNamedDeclaration,
 	ExpressionStatement,
 	ExpressionTag,
+	ForInStatement,
 	ForOfStatement,
 	Fragment,
 	FunctionDeclaration,
