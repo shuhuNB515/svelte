@@ -77,6 +77,22 @@ export function ForOfStatement(node, context) {
 			return b.for_of(left, right, body, true);
 		}
 
+		const target =
+			node.left.type === 'VariableDeclaration' ? node.left.declarations[0].id : node.left;
+		const lexical = node.left.type === 'VariableDeclaration' && node.left.kind !== 'var';
+
+		// `visit_for_of_statement` handles top-level `for await` in the instance script,
+		// where the loop body is moved into an async thunk. Everywhere else, rewrite
+		// reactive targets so the assignment goes through the assignment transform.
+		const handled_by_async_transform =
+			context.state.is_instance &&
+			context.state.scope.function_depth === 1 &&
+			!(lexical && target.type === 'Identifier');
+
+		if (!handled_by_async_transform && needs_assignment_transform(node, context)) {
+			return visit_for_loop(node, context);
+		}
+
 		return visit_for_of_statement(node, context);
 	}
 
