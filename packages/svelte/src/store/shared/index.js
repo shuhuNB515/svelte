@@ -48,15 +48,22 @@ export function writable(value, start = noop) {
 			if (stop) {
 				// store is ready
 				const run_queue = !subscriber_queue.length;
-				for (const subscriber of subscribers) {
-					subscriber[1]();
-					subscriber_queue.push(subscriber, value);
-				}
-				if (run_queue) {
-					for (let i = 0; i < subscriber_queue.length; i += 2) {
-						subscriber_queue[i][0](subscriber_queue[i + 1]);
+				try {
+					for (const subscriber of subscribers) {
+						subscriber[1]();
+						subscriber_queue.push(subscriber, value);
 					}
-					subscriber_queue.length = 0;
+					if (run_queue) {
+						for (let i = 0; i < subscriber_queue.length; i += 2) {
+							subscriber_queue[i][0](subscriber_queue[i + 1]);
+						}
+					}
+				} finally {
+					// if a subscriber throws, the queue must still be emptied so that
+					// subsequent updates aren't silently dropped
+					if (run_queue) {
+						subscriber_queue.length = 0;
+					}
 				}
 			}
 		}

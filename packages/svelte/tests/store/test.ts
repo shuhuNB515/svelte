@@ -133,6 +133,23 @@ describe('writable', () => {
 		unsubscribe();
 		assert.doesNotThrow(() => unsubscribe());
 	});
+
+	it('keeps notifying subscribers after a subscriber throws', () => {
+		const store = writable(0);
+		const values: number[] = [];
+
+		store.subscribe((value) => {
+			if (value === 1) throw new Error('boom');
+		});
+
+		store.subscribe((value) => values.push(value));
+
+		assert.throws(() => store.set(1), /boom/);
+
+		// the notification queue must not be left in a dirty state
+		store.set(2);
+		assert.deepEqual(values, [0, 2]);
+	});
 });
 
 describe('readable', () => {
