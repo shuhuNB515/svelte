@@ -250,7 +250,10 @@ export function to_style(value, styles) {
 			for (var i = 0; i <= len; i++) {
 				var c = value[i];
 
-				if (in_str) {
+				if (c === '\\') {
+					// skip the escaped character so it can't be mistaken for a delimiter
+					i++;
+				} else if (in_str) {
 					if (in_str === c) {
 						in_str = false;
 					}
