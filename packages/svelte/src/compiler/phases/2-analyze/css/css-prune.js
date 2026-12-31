@@ -319,7 +319,11 @@ function apply_combinator(relative_selector, relative_selectors, from, to, rule,
 			return (
 				parent_matched ||
 				(direction === BACKWARD &&
-					(!is_adjacent || parents.length === 0) &&
+					(!is_adjacent ||
+						parents.length === 0 ||
+						// a component between the node and its nearest element ancestor can render
+						// wrapper elements, so the element is not necessarily the direct parent
+						has_opaque_parent_boundary(node)) &&
 					every_is_global(relative_selectors, from, to, rule))
 			);
 		}
@@ -822,6 +826,35 @@ function attribute_matches(node, name, expected_value, operator, case_insensitiv
 
 		for (const value of possible_values) {
 			if (test_attribute(operator, expected_value, case_insensitive, value)) return true;
+		}
+	}
+
+	return false;
+}
+
+/**
+ * Returns `true` if there is a component, slot or render tag between `node` and its
+ * nearest element ancestor. Such a boundary can render its own wrapper elements, so
+ * the ancestor is not guaranteed to be the element's direct DOM parent.
+ * @param {Compiler.AST.RegularElement | Compiler.AST.SvelteElement | Compiler.AST.RenderTag | Compiler.AST.Component | Compiler.AST.SvelteComponent | Compiler.AST.SvelteSelf} node
+ */
+function has_opaque_parent_boundary(node) {
+	const path = node.metadata.path;
+	let i = path.length;
+
+	while (i--) {
+		const ancestor = path[i];
+
+		if (ancestor.type === 'RegularElement' || ancestor.type === 'SvelteElement') return false;
+
+		if (
+			ancestor.type === 'Component' ||
+			ancestor.type === 'SvelteComponent' ||
+			ancestor.type === 'SvelteSelf' ||
+			ancestor.type === 'SlotElement' ||
+			ancestor.type === 'RenderTag'
+		) {
+			return true;
 		}
 	}
 
